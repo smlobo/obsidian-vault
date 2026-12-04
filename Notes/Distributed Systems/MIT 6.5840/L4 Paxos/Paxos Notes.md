@@ -54,3 +54,7 @@
 ![[promise only.png]]
 - `PROMISE` with `accepted`
 ![[promise with accepted.png]]
+
+# Important
+- this is _single decree_ Paxos - consensus on **1** value
+- for the _next_ value, a separate Paxos instance needs to be run

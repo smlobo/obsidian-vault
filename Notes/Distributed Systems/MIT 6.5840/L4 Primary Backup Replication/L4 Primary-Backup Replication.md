@@ -1,0 +1,60 @@
+- Fault tolerance via Replication
+- ![[VMware FT.png]]
+- Server FT
+	- Covered: fail-stop faults
+		- failure that causes the server to stop
+			- remove power
+			- remove network
+	- Not covered:
+		- software bugs
+			- replica will have the same bad answer
+		- hardware bugs
+			- buy 1K servers in bulk; replica could have same hw design fault
+- 2 types of replication
+	- State transfer
+		- via sending memory (like RAM contents)
+	- Replicated State Machine
+		- via sending only external input
+# VMware FT
+- single replica of server
+- input events are:
+	- client network request
+	- disk server
+- log events sent from Primary to Backup
+- inherently random events are _not_ executed by the Backup.
+	- Primary gets the random answer and send to Backup
+- Non deterministic events
+	- Inputs
+		- network packet contents
+		- timing of the interrupt
+	- weird instructions
+		- random number generator
+		- time of day
+	- multicore
+		- unicore only
+- Log entry format
+	- instruction # (since VM boot)
+	- type
+	- data
+## Output
+- Scenario
+	- client sends increment
+	- Primary does
+		- increments
+		- sends response to Client
+		- forwards increment to Backup
+- Awkward failure
+	- primary fails
+		- after increment + send response
+		- before forward to Backup
+- Solution - Output Rules
+	- Primary cannot send response to Client before Backup acknowledges forward
+## Cutover
+- Backup not sure that output was sent
+	- duplicate TCP output sent by Backup with the same sequence number is ignored by TCP stack on Client
+## Split Brain
+- network partition makes:
+	- Primary & Backup cannot communicate
+	- Both can communicate with Client
+- Solution: Test-and-set server
+	- test-and-set likely replicated

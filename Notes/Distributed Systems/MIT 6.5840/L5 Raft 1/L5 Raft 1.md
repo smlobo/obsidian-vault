@@ -1,0 +1,23 @@
+- Previous schemes had 1 point of failure
+	- MapReduce
+	- GFS
+	- VMware FT
+- No single "controller" can lead to Split Brain
+- How to avoid Split Brain
+	- Situation
+		- Client 1 + Client 2
+		- Server 1 + Server 2
+	- Client required to talk to both 
+		- worse FT - since _both_ S1 & S2 is required to be alive
+	- Client allowed to talk to just one
+		- leads to Split Brain - S1 & S2 get out of sync
+	- Raft - Majority Vote
+# Majority Vote
+- `2f + 1` servers -> Majority can survive `f` server failures
+- always majority of total servers
+# Leader Election
+- Election Timer
+	- Expires -> start a new Election
+	- Term++
+	- `RequestVote RPC`
+	- 
