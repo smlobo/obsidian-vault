@@ -18,3 +18,6 @@ opt -passes='verify,function(dot-cfg,dot-dom,loop(dot-ddg))' \
 ```
 ![[cfg.svg]]
 ![[dominators.svg]]
+![[ddg.svg]]
+---
+Related: [[LLVM Analysis Passes]], [[LLVM Optimization Passes]], [[Dominance Trees and Frontiers]], [[Data Dependence Graph (DDG)]], [[AArch64 LLVM Backend]]

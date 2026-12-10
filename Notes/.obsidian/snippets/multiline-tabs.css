@@ -1,0 +1,16 @@
+/* Let the tab bar grow taller instead of scrolling sideways */
+.workspace .mod-root .workspace-tab-header-container {
+  height: auto;
+}
+
+.workspace .mod-root .workspace-tab-header-container-inner {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+/* Keep tabs a readable width instead of shrinking them to slivers */
+.workspace .mod-root .workspace-tab-header {
+  flex: 0 0 auto;
+  max-width: 200px;
+}
+

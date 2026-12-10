@@ -24,6 +24,32 @@ Let $X$ be the current block's normalized hidden states (one row per token). For
 - $A=\operatorname{softmax}\!\left(QK^\top/\sqrt{d_{\text{head}}}+M\right)$ and $Z=AV$.
 - Concatenate all heads' $Z$ matrices, then apply an **output projection** $W_O$ back to $d_{\text{model}}$ dimensions. Each head has its own Q/K/V projections; all heads' outputs are combined by $W_O$.
 
+#### What Q, K, and V do
+
+Q, K, and V are three learned linear projections of the same token vector. Nobody programs their roles in; each one gets its role from **where it appears in the formula**:
+
+$$\text{score}_{ij}=\frac{q_i\cdot k_j}{\sqrt{d_{\text{head}}}},\qquad w_{ij}=\operatorname{softmax}_j(\text{score}_{ij}),\qquad \text{out}_i=\sum_j w_{ij}\,v_j$$
+
+| Vector | Where it appears | Role it learns (analogy) |
+| --- | --- | --- |
+| **Q** (query) | Left side of the dot product, at the position doing the reading | "What am I looking for?" |
+| **K** (key) | Right side of the dot product, at the positions being read | "What do I offer to be matched on?" |
+| **V** (value) | Only in the weighted sum, after the weights are fixed | "What do I pass along if I'm attended to?" |
+
+Q and K decide **who attends to whom**. V never affects the weights; it is only the content that gets mixed.
+
+**Example:** "The dog **barked**". At "barked", one head might learn:
+- Q of "barked" ≈ "where's my subject?"
+- K of "dog" ≈ "I'm a noun that could be a subject", so $q\cdot k$ is high and "barked" puts most of its weight on "dog".
+- V of "dog" ≈ "animal, singular, …", which gets added into "barked"'s vector.
+
+**Why K and V are separate:** what makes a token *findable* ("I'm the subject") differs from what it *contributes* ("it's a dog"). With a single vector, a token couldn't be found for one reason and contribute something else. Separate Q and K also mean a token doesn't automatically match itself best, as it would with $x\cdot x$.
+
+**Caveats:**
+- The "questions" are an analogy. Each head and layer learns its own projections from data. Real 64- or 128-dimensional Q/K vectors often don't map cleanly to one English question, and many heads are a blend.
+- Under the causal mask a token's query is matched against earlier keys **and its own key**, so it can attend to itself.
+- During generation, a token's Q is used once to look back. Its K and V are stored in the **KV cache**, because every later token will read them.
+
 ### Position-wise MLP (GPT-2/GPT-3)
 
 For each token independently, $\operatorname{MLP}(x)=\operatorname{GELU}(xW_{\text{up}}+b_{\text{up}})W_{\text{down}}+b_{\text{down}}$. The same MLP weights are reused at every sequence position. The intermediate width is $4d_{\text{model}}$. **GELU**, rather than ReLU, is used in GPT-2/GPT-3. Attention mixes information across positions; the MLP transforms each position's features.
@@ -36,7 +62,12 @@ For each token independently, $\operatorname{MLP}(x)=\operatorname{GELU}(xW_{\te
 
 ## GPT-2 small structure
 
-- $d_{\text{model}}=768$, 12 layers, 12 attention heads, $d_{\text{head}}=64$, context limit 1,024 tokens. Other GPT-2 sizes have different widths and depths.
+- $d_{\text{model}}=768$
+- 12 layers
+- 12 attention heads
+- $d_{\text{head}}=64$
+- context limit 1,024 tokens
+Other GPT-2 sizes have different widths and depths.
 
 | Parameter group | Shape / calculation | Approximate count (millions) |
 | --- | --- | ---: |

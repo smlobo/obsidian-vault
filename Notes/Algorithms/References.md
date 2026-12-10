@@ -1,0 +1,5 @@
+- Dominance Tree in a CFG, Cooper, Harvey, Kennedy; [[Dominance Trees and Frontiers]]
+- Graph Cycle Detection, Kahn's Algo; [[Kahn's Algorithm]]
+- Interval & Interference Graphs; Compiler Graph Types; Register Coloring - Chaitin, Briggs [[Compiler Graph Types]]
+- SCC, Tarjan's Algo; [[Strongly Connected Components (SCC)]]
+- Max Flow Min Cut, Edmonds Karp; [[Max-Flow Min-Cut]]

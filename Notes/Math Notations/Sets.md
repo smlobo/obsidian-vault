@@ -46,21 +46,21 @@
 |$\{A_i\}_{i\in I}$|Family of sets indexed by $I$|
 
 ## Set operations
-|Notation|Meaning|
-|---|---|
-|$A\cup B$|Union|
-|$A\cap B$|Intersection|
-|$A\setminus B$, $A-B$|Set difference|
-|$A^c$, $\overline A$, $U\setminus A$|Complement of $A$|
-|$A\triangle B$, $A\mathbin{\Delta}B$|Symmetric difference|
-|$\bigcup_{i\in I}A_i$|Union of an indexed family|
-|$\bigcap_{i\in I}A_i$|Intersection of an indexed family|
-|$\bigcup A$|Union of all sets belonging to $A$|
-|$\bigcap A$|Intersection of all sets belonging to $A$|
-|$A\uplus B$, $A\sqcup B$|Disjoint union|
-|$A\mathbin{\dot\cup}B$|Union known to be disjoint|
-|$A\perp B$|Sometimes: $A$ and $B$ are disjoint|
-|$A\cap B=\varnothing$|$A$ and $B$ are disjoint|
+| Notation                             | Meaning                                   |
+| ------------------------------------ | ----------------------------------------- |
+| $A\cup B$                            | Union                                     |
+| $A\cap B$                            | Intersection                              |
+| $A\setminus B$, $A-B$                | Set difference                            |
+| $A^c$, $\overline A$, $U\setminus A$ | Complement of $A$                         |
+| $A\triangle B$, $A\mathbin{\Delta}B$ | Symmetric difference                      |
+| $\bigcup_{i\in I}A_i$                | Union of an indexed family                |
+| $\bigcap_{i\in I}A_i$                | Intersection of an indexed family         |
+| $\bigcup A$                          | Union of all sets belonging to $A$        |
+| $\bigcap A$                          | Intersection of all sets belonging to $A$ |
+| $A\uplus B$, $A\sqcup B$             | Disjoint union                            |
+| $A\mathbin{\dot\cup}B$               | Union known to be disjoint                |
+| $A\perp B$                           | Sometimes: $A$ and $B$ are disjoint       |
+| $A\cap B=\varnothing$                | $A$ and $B$ are disjoint                  |
 
 ## Products, tuples, sequences, and intervals
 | Notation                          | Meaning                                         |

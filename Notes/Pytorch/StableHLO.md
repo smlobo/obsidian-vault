@@ -6,7 +6,7 @@
 | `transpose`<br>`(self, dim0, dim1)`<br>->` tensor` | `transpose.int`<br>`(self, dim0, dim1)`<br>-> `tensor` | `permute.default`<br>`(self, [int])`<br>-> `tensor`                                              | `transpose`<br>`(self, permutation)`<br>-> `tensor`                  |
 | `matmul`<br>`(self, other)`<br>-> `tensor`         | `matmul.default`<br>`(self, other)`<br>-> `tensor`     | `expand.default`<br>`(self, [SymInt])`<br>-> `tensor`<br>- expand tensor to the desired shape    | `broadcast_in_dim`<br>`(self, [broadcast_dims], ...)`<br>-> `tensor` |
 |                                                    |                                                        | `view.default`<br>`(self, [SymInt])`<br>-> tensor<br>- change the view without rearrange or copy | `reshape`<br>`(self, ...)`<br>-> `tensor`                            |
-|                                                    |                                                        | `bmm.default`<br>`(self, other)`<br>-> `tensor`<br>- batch matric multiply                       | `dot_general`<br>`(lhs, rhs, ...)`<br>-> `tensor`                    |
+|                                                    |                                                        | `bmm.default`<br>`(self, other)`<br>-> `tensor`<br>- batch matrix multiply                       | `dot_general`<br>`(lhs, rhs, ...)`<br>-> `tensor`                    |
 |                                                    |                                                        | `view.default`                                                                                   |                                                                      |
 | `softmax`<br>                                      | `softmax.int`                                          | `_softmax.default`                                                                               | `reduce`<br>  `maximum`                                              |
 |                                                    |                                                        |                                                                                                  | `subtract`                                                           |
@@ -14,6 +14,14 @@
 |                                                    |                                                        |                                                                                                  | `reduce`<br>  `add`                                                  |
 |                                                    |                                                        |                                                                                                  | `divide`                                                             |
 | `div`                                              | `div.Tensor`                                           | `div.Tensor`                                                                                     | `divide`                                                             |
+
+> [!note] This table is a one-to-one lowering
+> Each Core ATen op becomes its own StableHLO op, so `matmul` still takes five ops (`permute`, `expand`, `view`, `bmm`, `view`). A better lowering collapses all five into a single `dot_general` (see below):
+> - **`view`s gone:** `bmm` accepts only rank-3 tensors, so Core ATen flattens batch × heads into one dim and restores it afterwards. `dot_general` takes multiple batch dims (`batching_dims = [0, 1]`) and works on rank 4 directly.
+> - **`permute` gone:** `bmm` always contracts the left operand's last dim with the right operand's second-to-last, so K must be transposed first. `dot_general` names the contracted axes (`contracting_dims = [3] x [3]`), so K stays `[.., T, 8]`.
+> - **`expand` gone:** it broadcasts to the shapes the tensors already have, so it's a no-op here.
+>
+> Recognizing `permute → expand → view → bmm → view` as one batched contraction is pattern recognition: re-raising decomposed ops to a richer target op.
 
 # Detail of of the $Q @ K^T$ operation
 

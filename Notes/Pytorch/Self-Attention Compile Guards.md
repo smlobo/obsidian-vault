@@ -80,4 +80,13 @@ Exporting once normally and once inside `torch.inference_mode()` produced the sa
 - [PyTorch recompilation guide](https://docs.pytorch.org/docs/stable/user_guide/torch_compiler/compile/programming_model.recompilation.html)
 - [PyTorch export API reference](https://docs.pytorch.org/docs/stable/user_guide/torch_compiler/export/api_reference.html)
 
+## CLI
+```
+# torch.compile dynamic=True
+INDUCTOR_POST_FUSION_SVG=1 TORCHINDUCTOR_FX_GRAPH_CACHE=0 TORCH_COMPILE_DEBUG=1 TORCH_LOGS="guards,recompiles" TORCH_LOGS_FORMAT="[%(levelname)s] [%(pathname)s/%(filename)s:%(lineno)s] [%(name)s] %(message)s" python self_attention_compile_guards.py --dynamic true 2> self_attention_compile_guards.cpu-inductor.dynamic.log
+# torch.compile dynamic=None
+INDUCTOR_POST_FUSION_SVG=1 TORCHINDUCTOR_FX_GRAPH_CACHE=0 TORCH_COMPILE_DEBUG=1 TORCH_LOGS="guards,recompiles" TORCH_LOGS_FORMAT="[%(levelname)s] [%(pathname)s/%(filename)s:%(lineno)s] [%(name)s] %(message)s" python self_attention_compile_guards.py --dynamic none 2> self_attention_compile_guards.cpu-inductor.none.log
+# torch.compile dynamic=False
+INDUCTOR_POST_FUSION_SVG=1 TORCHINDUCTOR_FX_GRAPH_CACHE=0 TORCH_COMPILE_DEBUG=1 TORCH_LOGS="guards,recompiles" TORCH_LOGS_FORMAT="[%(levelname)s] [%(pathname)s/%(filename)s:%(lineno)s] [%(name)s] %(message)s" python self_attention_compile_guards.py --dynamic false 2> self_attention_compile_guards.cpu-inductor.static.log
+```
 Previous exercise: [[Self-Attention Gradient Comparison]].

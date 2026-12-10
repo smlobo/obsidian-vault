@@ -2,5 +2,8 @@
   "cssTheme": "",
   "theme": "obsidian",
   "baseFontSize": 16,
-  "showRibbon": true
+  "showRibbon": true,
+  "enabledCssSnippets": [
+    "multiline-tabs"
+  ]
 }

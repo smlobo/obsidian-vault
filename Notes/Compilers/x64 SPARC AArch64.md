@@ -25,3 +25,5 @@
 - **x64** keeps backward compatibility with x86 at the cost of a complicated decoder. It has the largest software ecosystem and a strong memory model that makes concurrent code easier to write.
 - **SPARC** is best known for register windows, which made function calls cheap but made context switches costlier. It is now a legacy architecture.
 - **AArch64** is a clean redesign, not an extension of 32-bit ARM. Its fixed-length instructions and weak memory model help it scale and save power, but porting concurrent code to it needs care with memory barriers.
+
+Related: [[AArch64 LLVM Backend]], [[Backend]]

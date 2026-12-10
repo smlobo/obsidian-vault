@@ -16,6 +16,7 @@ Python PyTorch model
      └─ ExportedProgram (ATen graph + input constraints)
           ├─ .module() → PyTorch eager execution
           ├─ AOTInductor → packaged CPU/GPU executable
+          │                (CUDA: Triton kernels compiled ahead of time to cubins)
           ├─ torch-mlir → MLIR → e.g. IREE → CPU/GPU executable
           └─ ONNX conversion → e.g. ONNX Runtime → CPU/GPU provider
 ```
@@ -24,6 +25,8 @@ Python PyTorch model
 PyTorch`torch.compile()` is an execution API. On the first invocation, TorchDynamo captures an FX graph, checks guards, and sends the graph to a backend. Its default backend, **Inductor**, uses its own IR and generates CPU or GPU code; it does not need MLIR. For training, AOTAutograd also captures backward graphs. [PyTorch compiler overview](https://docs.pytorch.org/docs/main/user_guide/torch_compiler/torch.compiler.html).
 
 **torch-mlir** is an import and lowering route into the MLIR ecosystem. The route relevant to your work takes a `torch.export.ExportedProgram`, imports it into the MLIR `torch` dialect, and can lower it to dialects such as Linalg or StableHLO. Another compiler or runtime then turns that IR into executable code. [torch-mlir importer](https://github.com/llvm/torch-mlir/blob/main/python/torch_mlir/fx.py), [architecture](https://github.com/llvm/torch-mlir/blob/main/docs/architecture.md).
+
+**Triton** sits *below* Inductor: it is a kernel compiler, not a graph route. Inductor fuses the graph, then emits one Triton kernel per fused group on CUDA/ROCm/XPU (C++ on CPU, Metal on MPS). Triton lowers each kernel through its MLIR dialects (`tt` → `ttg` → LLVM `nvvm`/`rocdl`) to GPU machine code; see [[Tensor Dialects]]. `torch.export` itself generates no code, so it reaches Triton only through AOTInductor on a GPU. Eager, `.module()`, torch-mlir, and ONNX do not use Triton. Large matmuls and attention usually go to library kernels (cuBLAS, flash attention) instead of generated Triton, unless `max-autotune` picks a Triton template.
 
 ## Common Example
 ```python
