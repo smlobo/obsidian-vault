@@ -2,23 +2,23 @@
 
 Quick reference for reading compiler output (`clang -O2 -S`, `objdump -d`). GNU/LLVM syntax: **destination first**, `//` comments, `#` before immediates (optional in LLVM).
 
-Related: [[AArch64 LLVM Backend]], [[x64 SPARC AArch64]]
+Related: [[AArch64 LLVM Backend]], [[x64 SPARC AArch64]], [[AArch64 Calling Convention and Stack Frame]], [[AArch64 Load Store Addressing Modes]]
 
 ## Registers
 
-| Name | Meaning |
-| --- | --- |
-| `x0`–`x30` | 64-bit general registers. `w0`–`w30` are their low 32 bits (writing `wN` zeroes the top half) |
-| `x0`–`x7` | Arguments and return value (`x8` = indirect result address) |
-| `x9`–`x15` | Caller-saved temporaries |
-| `x19`–`x28` | Callee-saved |
-| `x29` / `fp` | Frame pointer |
-| `x30` / `lr` | Link register (return address, set by `bl`) |
-| `sp` | Stack pointer, must stay 16-byte aligned |
-| `xzr` / `wzr` | Zero register: reads 0, writes discarded. Same encoding as `sp`; the instruction decides which |
-| `v0`–`v31` | 128-bit SIMD/FP. Scalar views: `q` 128, `d` 64, `s` 32, `h` 16, `b` 8 bits. `v8`–`v15` low 64 bits are callee-saved |
-| `z0`–`z31`, `p0`–`p15` | SVE vectors (length set by hardware, 128–2048 bits) and predicates |
-| `nzcv` | Flags: Negative, Zero, Carry, oVerflow |
+| Name                   | Meaning                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `x0`–`x30`             | 64-bit general registers. `w0`–`w30` are their low 32 bits (writing `wN` zeroes the top half)                       |
+| `x0`–`x7`              | Arguments and return value (`x8` = indirect result address)                                                         |
+| `x9`–`x15`             | Caller-saved temporaries                                                                                            |
+| `x19`–`x28`            | Callee-saved                                                                                                        |
+| `x29` / `fp`           | Frame pointer                                                                                                       |
+| `x30` / `lr`           | Link register (return address, set by `bl`)                                                                         |
+| `sp`                   | Stack pointer, must stay 16-byte aligned                                                                            |
+| `xzr` / `wzr`          | Zero register: reads 0, writes discarded. Same encoding as `sp`; the instruction decides which                      |
+| `v0`–`v31`             | 128-bit SIMD/FP. Scalar views: `q` 128, `d` 64, `s` 32, `h` 16, `b` 8 bits. `v8`–`v15` low 64 bits are callee-saved |
+| `z0`–`z31`, `p0`–`p15` | SVE vectors (length set by hardware, 128–2048 bits) and predicates                                                  |
+| `nzcv`                 | Flags: Negative, Zero, Carry, oVerflow                                                                              |
 
 ## Load / store
 
@@ -172,6 +172,72 @@ fcvtn v0.4h, v1.4s        // narrow float -> half (fcvtl widens)
 ```
 
 Integer widening/narrowing: `sxtl`/`uxtl` widen, `xtn` narrows, `smull`/`umull` widening multiply, `sqxtn` saturating narrow (quantization).
+
+Braces `{ }` mark a register **list** and appear only in load/store (`ld1`–`ld4`, `st1`–`st4`) and `tbl`/`tbx`. Arithmetic takes plain registers: `fmax v1.4s, v1.4s, v2.4s`.
+
+### Reductions: pairwise (`…p`) vs across (`…v`)
+
+- **`…p` (pairwise)** adds adjacent pairs of lanes: `faddp v0.4s, v1.4s, v2.4s` gives `[a+b c+d e+f g+h]`. The 2-lane scalar form `faddp s0, v0.2s` gives `x+y`.
+- **`…v` (across vector)** reduces all lanes to one scalar: `fmaxv s0, v0.4s` gives `max(a,b,c,d)`.
+
+|  | pairwise | across all lanes |
+|---|---|---|
+| float add | `faddp` | — (use `faddp` twice) |
+| float max/min | `fmaxp`, `fminp`, `fmaxnmp` | `fmaxv`, `fminv`, `fmaxnmv` |
+| integer add | `addp` | `addv` |
+| integer max/min | `smaxp`, `umaxp`, `sminp`, `uminp` | `smaxv`, `umaxv`, `sminv`, `uminv` |
+
+**Why there is no `faddv`:** max, min and integer add are associative, so a reduction gives the same result in any order. FP add is not associative, so NEON makes you choose the order explicitly with `faddp`. This is also why compilers need `-ffast-math` / `reassoc` to vectorize a float sum, but not a float max.
+
+`fmaxv` exists only for `.4s` (and fp16 `.4h`/`.8h`); for `.2d` use `fmaxp d0, v0.2d`. SVE adds `faddv` with a defined tree order, and `fadda` for strict left-to-right order.
+
+### Bitwise select: `bsl` vs `bit` vs `bif`
+
+All three compute `mask ? x : y` bit by bit. Each reads its destination as an input and overwrites it, so they differ in **which input is consumed**.
+
+| | mask in | where mask = 1 | where mask = 0 | register destroyed |
+|---|---|---|---|---|
+| `bsl Vd, Vn, Vm` | Vd | Vn | Vm | the mask |
+| `bit Vd, Vn, Vm` ("insert if true") | Vm | Vn | Vd (old) | the "false" value |
+| `bif Vd, Vn, Vm` ("insert if false") | Vm | Vd (old) | Vn | the "true" value |
+
+```asm
+// v0 = mask (from fcmgt), v1 = a, v2 = b;  goal: mask ? a : b
+bsl  v0.16b, v1.16b, v2.16b     // result in v0 (mask dead)
+bit  v2.16b, v1.16b, v0.16b     // result in v2 (b dead, mask kept)
+bif  v1.16b, v2.16b, v0.16b     // result in v1 (a dead, mask kept)
+```
+
+Always `.16b`/`.8b`, since the operation is bitwise. With three variants, you overwrite whichever input is dead instead of adding a `mov`. LLVM selects a `BSP` pseudo-instruction, and after register allocation `AArch64ExpandPseudoInsts` picks `bsl`/`bit`/`bif` based on which register became the destination.
+
+### Permutes
+
+With `a = [a0 a1 a2 a3]` and `b = [b0 b1 b2 b3]` (`.4s`, lane 0 on the left):
+
+| Instruction | Result | Meaning |
+|---|---|---|
+| `trn1 d, a, b` | `[a0 b0 a2 b2]` | even lanes, alternating (transpose 2×2 blocks) |
+| `trn2 d, a, b` | `[a1 b1 a3 b3]` | odd lanes, alternating |
+| `zip1 d, a, b` | `[a0 b0 a1 b1]` | interleave low halves (`st2` in registers) |
+| `zip2 d, a, b` | `[a2 b2 a3 b3]` | interleave high halves |
+| `uzp1 d, a, b` | `[a0 a2 b0 b2]` | even lanes of a, then of b (`ld2` in registers) |
+| `uzp2 d, a, b` | `[a1 a3 b1 b3]` | odd lanes of a, then of b |
+| `ext d.16b, a.16b, b.16b, #4` | `[a1 a2 a3 b0]` | window into `[a ∣ b]` starting at **byte** 4 |
+| `rev64 d.4s, a.4s` | `[a1 a0 a3 a2]` | reverse elements inside each 64-bit chunk (also `rev16`, `rev32`) |
+| `tbl d.16b, {t.16b}, idx.16b` | `d.b[i] = t.b[idx.b[i]]` | arbitrary byte shuffle or 16-entry LUT; index out of range → 0 (`tbx`: unchanged) |
+
+(Lane results checked with NEON intrinsics.)
+
+| Need | Use |
+|---|---|
+| Matrix transpose (packing, NCHW ↔ NHWC) | `trn1/trn2` at `.4s`, then at `.2d` |
+| Interleave streams (re/im, RGB out) | `zip1/zip2` or `st2/st3` |
+| Split interleaved data | `uzp1/uzp2` or `ld2/ld3` |
+| Shift a window by k elements (stencil, convolution) | `ext` |
+| Endian swap, reverse an order | `rev16/32/64` (full 4-lane reverse: `rev64` + `ext #8`) |
+| Irregular shuffle, 4-bit dequant LUT (llama.cpp IQ4_NL) | `tbl` / `tbx` (table = 1–4 registers) |
+
+LLVM IR has a single `shufflevector`. The AArch64 backend matches each constant mask to `zip`/`uzp`/`trn`/`ext`/`rev`/`dup`, and falls back to `tbl` with a constant-pool index vector when nothing matches.
 
 ## SVE / SVE2 (scalable vectors)
 

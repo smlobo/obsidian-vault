@@ -106,6 +106,8 @@ These run on LLVM IR but exist for the backend (from `llc -debug-pass=Structure`
 
 LLVM IR is target-independent; ISel maps it to AArch64 `MachineInstr`s that still use **virtual registers in SSA form**.
 
+For the theory (tree covering, why DAG covering is NP-complete, splitting at multi-use values) and tested AArch64 examples, see [[Instruction Selection]].
+
 ### SelectionDAG (the default for optimized builds)
 1. **Build** a DAG **per basic block**: nodes are operations, edges are data and chain (ordering) dependences.
 2. **Combine:** generic and AArch64 DAG combines (`AArch64ISelLowering.cpp`, `performXXXCombine`).
@@ -138,23 +140,23 @@ LLVM IR is target-independent; ISel maps it to AArch64 `MachineInstr`s that stil
 
 These run on machine IR (`MachineInstr`, virtual registers, still SSA). The LLVM 23 order at `-O2` is:
 
-| Pass | What it does |
-| --- | --- |
-| **Early Tail Duplication** | Copies small blocks into predecessors to expose straight-line code |
-| **Optimize machine PHIs, Remove dead machine instructions** | Cleanup after ISel |
-| **AArch64 Condition Optimizer** | Reuses flags: turns `cmp x, #5` + `cmp x, #4` into one compare with adjusted conditions |
-| **AArch64 Conditional Compares** | Turns chains like `if (a == 0 && b > 3)` into `cmp` + `ccmp` + one branch |
-| **Machine InstCombiner** (MachineCombiner) | Reassociates and forms `madd`/`fmla` **when the scheduling model says it shortens the critical path**, using `MachineTraceMetrics` |
-| **AArch64 Conditional Branch Tuning** | Chooses between `cbz`/`tbz` and `cmp`+`b.cond` forms |
-| **Early If-Conversion** | Replaces short branches with `csel` when the trace cost model says it's cheaper. `predictable-select-expensive` makes it prefer branches on CPUs that predict well |
-| **AArch64 Store Pair Suppression** | Avoids `stp` forms that are slow on some cores |
-| **AArch64 SIMD instructions optimization** | Replaces SIMD instructions that are slow on the target CPU with faster sequences, based on the scheduling model |
-| **Early MachineLICM** | Hoists loop-invariant machine instructions (address materialization, constants) |
-| **MachineCSE** | Common subexpressions at machine level, using the machine dominator tree |
-| **Machine code sinking** | Moves instructions into the successor that actually uses them, off the hot path |
-| **Peephole + AArch64 MI Peephole** | Local rewrites: fold a `cmp` into a preceding `subs`, remove redundant zero-extends (a 32-bit write already zeroes the top half) |
-| **AArch64 Dead register definitions** | Unused results are written to `xzr`/`wzr`, freeing a register |
-| **Detect Dead Lanes, Init Undef** | Subregister liveness cleanups |
+| Pass                                                        | What it does                                                                                                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Early Tail Duplication**                                  | Copies small blocks into predecessors to expose straight-line code                                                                                                 |
+| **Optimize machine PHIs, Remove dead machine instructions** | Cleanup after ISel                                                                                                                                                 |
+| **AArch64 Condition Optimizer**                             | Reuses flags: turns `cmp x, #5` + `cmp x, #4` into one compare with adjusted conditions                                                                            |
+| **AArch64 Conditional Compares**                            | Turns chains like `if (a == 0 && b > 3)` into `cmp` + `ccmp` + one branch                                                                                          |
+| **Machine InstCombiner** (MachineCombiner)                  | Reassociates and forms `madd`/`fmla` **when the scheduling model says it shortens the critical path**, using `MachineTraceMetrics`                                 |
+| **AArch64 Conditional Branch Tuning**                       | Chooses between `cbz`/`tbz` and `cmp`+`b.cond` forms                                                                                                               |
+| **Early If-Conversion**                                     | Replaces short branches with `csel` when the trace cost model says it's cheaper. `predictable-select-expensive` makes it prefer branches on CPUs that predict well |
+| **AArch64 Store Pair Suppression**                          | Avoids `stp` forms that are slow on some cores                                                                                                                     |
+| **AArch64 SIMD instructions optimization**                  | Replaces SIMD instructions that are slow on the target CPU with faster sequences, based on the scheduling model                                                    |
+| **Early MachineLICM**                                       | Hoists loop-invariant machine instructions (address materialization, constants)                                                                                    |
+| **MachineCSE**                                              | Common subexpressions at machine level, using the machine dominator tree                                                                                           |
+| **Machine code sinking**                                    | Moves instructions into the successor that actually uses them, off the hot path                                                                                    |
+| **Peephole + AArch64 MI Peephole**                          | Local rewrites: fold a `cmp` into a preceding `subs`, remove redundant zero-extends (a 32-bit write already zeroes the top half)                                   |
+| **AArch64 Dead register definitions**                       | Unused results are written to `xzr`/`wzr`, freeing a register                                                                                                      |
+| **Detect Dead Lanes, Init Undef**                           | Subregister liveness cleanups                                                                                                                                      |
 
 ---
 

@@ -87,6 +87,8 @@ AssertionError: Guard failed: q.size()[2] <= 16
 # PyTorch lowering
 Lower the PyTorch graph towards Core ATen which takes operators like `aten.matmul` and `aten.softmax`, and lowers them to a smaller operator set intended for compiler backends. PyTorch provides `ExportedProgram.run_decompositions()` for this step.
 
+Script: `core-aten-lowering.py`. Next step, mapping these Core ATen ops to StableHLO: [[StableHLO]].
+
 ```python
 core = exported.run_decompositions(decomp_table=None)
 
@@ -124,3 +126,5 @@ for inputs in ((q4, k4, v4), (q8, k8, v8)):
 4. The symbolic token remains - `s0`
 5. Compiler backends prefer a smaller instruction set since it is simpler to implement operator conversion to a particular accelerator. This is the reason the frontend and backend of a traditional compiler are joined by a simpler Intermediate Representation (like LLVM IR).
 6. Lowering too early can hide the high level operation and make specialized optimization harder. So lowering boundaries need to be chosen carefully.
+
+Continued in [[StableHLO]]: each Core ATen op mapped to StableHLO, and `dot_general` replacing the expand/view/bmm/view sequence.

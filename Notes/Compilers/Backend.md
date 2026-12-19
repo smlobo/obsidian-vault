@@ -16,5 +16,6 @@
 | **Vectorization or SIMD lowering** | Four scalar additions → one vector addition                                               | Processes multiple values per instruction when alignment and semantics permit.                  |
 | **Tail-call optimization**         | `return f(x)` → jump to `f` after preparing its arguments                                 | Reuses the current stack frame when calling-convention rules allow it.                          |
 | **Shrink wrapping**                | Save a callee-saved register at function entry → save it only on paths that use it        | Reduces work on paths that do not need the register.                                            |
+
 ---
 Related: [[AArch64 LLVM Backend]], [[x64 SPARC AArch64]]

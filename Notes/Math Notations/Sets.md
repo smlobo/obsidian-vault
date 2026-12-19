@@ -24,26 +24,26 @@
 | $:=$, $\coloneqq$               | Defined as                            |
 | $\stackrel{\text{def}}{=}$      | Equal by definition                   |
 ## Basic set notation
-|Notation|Meaning|
-|---|---|
-|$A,B,S,X$|Sets|
-|$\{a,b,c\}$|Set containing $a,b,c$|
-|$\{\}$, $\varnothing$, $\emptyset$|Empty set|
-|$\{x\mid P(x)\}$|Set of $x$ such that $P(x)$|
-|$\{x:P(x)\}$|Alternative set-builder notation|
-|$x\in A$|$x$ is an element of $A$|
-|$x\notin A$|$x$ is not an element of $A$|
-|$A\ni x$|$A$ contains $x$|
-|$\lvert A\rvert$|Cardinality (number of elements) of $A$|
-|$A=B$|Sets contain exactly the same elements|
-|$A\ne B$|Sets are unequal|
-|$A\subseteq B$|$A$ is a subset of $B$|
-|$A\subsetneq B$, $A\varsubsetneqq B$|$A$ is a proper subset of $B$|
-|$A\supseteq B$|$A$ is a superset of $B$|
-|$A\supsetneq B$|$A$ is a proper superset of $B$|
-|$A\nsubseteq B$|$A$ is not a subset of $B$|
-|$\mathcal P(A)$, $2^A$|Power set: the set of all subsets of $A$|
-|$\{A_i\}_{i\in I}$|Family of sets indexed by $I$|
+| Notation                             | Meaning                                  |
+| ------------------------------------ | ---------------------------------------- |
+| $A,B,S,X$                            | Sets                                     |
+| $\{a,b,c\}$                          | Set containing $a,b,c$                   |
+| $\{\}$, $\varnothing$, $\emptyset$   | Empty set                                |
+| $\{x\mid P(x)\}$                     | Set of $x$ such that $P(x)$              |
+| $\{x:P(x)\}$                         | Alternative set-builder notation         |
+| $x\in A$                             | $x$ is an element of $A$                 |
+| $x\notin A$                          | $x$ is not an element of $A$             |
+| $A\ni x$                             | $A$ contains $x$                         |
+| $\lvert A\rvert$                     | Cardinality (number of elements) of $A$  |
+| $A=B$                                | Sets contain exactly the same elements   |
+| $A\ne B$                             | Sets are unequal                         |
+| $A\subseteq B$                       | $A$ is a subset of $B$                   |
+| $A\subsetneq B$, $A\varsubsetneqq B$ | $A$ is a proper subset of $B$            |
+| $A\supseteq B$                       | $A$ is a superset of $B$                 |
+| $A\supsetneq B$                      | $A$ is a proper superset of $B$          |
+| $A\nsubseteq B$                      | $A$ is not a subset of $B$               |
+| $\mathcal P(A)$, $2^A$               | Power set: the set of all subsets of $A$ |
+| $\{A_i\}_{i\in I}$                   | Family of sets indexed by $I$            |
 
 ## Set operations
 | Notation                             | Meaning                                   |

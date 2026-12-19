@@ -126,6 +126,79 @@ graph TD
   end
 ```
 
+### From `cfg.svg` to the pi-blocks, step by step
+`dot-ddg` builds the graph mechanically from the IR in `cfg.svg`. These are the builder's steps (§4), worked on this function.
+
+**Step 1: pick the loop.** The `latch → header` edge is a back edge, because `header` dominates `latch`. So the natural loop is `{header, body, add, skip, latch}`. `entry` and `exit` are outside it, which is why `br label %header` from `entry` and `ret i32 %sum` don't appear in the DDG.
+
+**Step 2: one node per instruction.** There are 14 instructions in the loop:
+
+| Block | Instructions |
+|---|---|
+| header | `%i`, `%sum`, `%more`, `br %more` |
+| body | `%p`, `%x`, `%positive`, `br %positive` |
+| add | `%added`, `br label %latch` |
+| skip | `br label %latch` |
+| latch | `%sum.next`, `%i.next`, `br label %header` |
+
+Function arguments (`%a`, `%n`) and constants aren't instructions, so they aren't nodes.
+
+**Step 3: def-use edges.** For every operand that is an instruction inside the loop, add an edge **def → user**. The key point is that **φ operands count too, whichever block they come from**:
+
+| Def | Users (edges) |
+|---|---|
+| `%i` | `%i.next`, `%more`, `%p` |
+| `%i.next` | **`%i`** (the φ's `[ %i.next, %latch ]` operand) |
+| `%sum` | `%added`, `%sum.next` (the φ's `[ %sum, %skip ]` operand) |
+| `%added` | `%sum.next` (the φ's `[ %added, %add ]` operand) |
+| `%sum.next` | **`%sum`** (the φ's `[ %sum.next, %latch ]` operand) |
+| `%p` | `%x` |
+| `%x` | `%positive`, `%added` |
+| `%more` | `br %more` |
+| `%positive` | `br %positive` |
+
+The three unconditional `br`s have only block labels as operands, which aren't values, so they get no incoming edges. **The CFG's edges don't appear here at all.** The T/F arrows in `cfg.svg` are control flow; only *values* create DDG edges.
+
+**Step 4: memory edges.** There's one load and no stores. Read-after-read isn't a dependence, so no edges are added.
+
+Before collapsing anything, the graph looks like this. The dashed edges are the φ operands that come around the back edge from `%latch`, and they're what closes the cycles:
+```mermaid
+graph TD
+  I["%i = phi"] --> IN["%i.next"]
+  IN -.φ operand from latch.-> I
+  I --> MORE["%more"] --> BR1["br %more"]
+  I --> P["%p = gep"] --> X["%x = load"]
+  X --> POS["%positive"] --> BR2["br %positive"]
+  X --> ADD["%added"]
+  S["%sum = phi"] --> ADD --> SN["%sum.next = phi"]
+  S --> SN
+  SN -.φ operand from latch.-> S
+  B3["br label %latch (add)"]
+  B4["br label %latch (skip)"]
+  B5["br label %header"]
+```
+
+**Step 5: find the SCCs** (Tarjan; see [[Tarjan's SCC Algorithm]]). An SCC is a maximal set of nodes where each can reach every other:
+- `%i → %i.next → %i` is a cycle, so **{%i, %i.next}** is an SCC.
+- `%sum → %added → %sum.next → %sum` (and `%sum → %sum.next → %sum`) are cycles, so **{%sum, %added, %sum.next}** is an SCC.
+- Every other node is a single-node SCC, because nothing downstream of it leads back to it. For example:
+  - `%x` feeds `%added`, but nothing in the reduction reaches `%x`. `%x` depends only on `%p ← %i`. So `%x` is **outside** the reduction SCC: it's an input to the recurrence, not part of it.
+  - `%more` uses `%i`, but nothing reaches back from `%more` to `%i`, so the exit test is outside the induction SCC.
+
+**Step 6: collapse each multi-node SCC into a pi-block.** Edges that crossed the SCC boundary now attach to the pi-block: `%i → %more` and `%i → %p` become `pi-block 1 → …`, and `%x → %added` becomes `… → pi-block 2`. The graph of SCCs (the **condensation**) is always a **DAG**, which is why the final DDG has no cycles outside pi-blocks.
+
+**Step 7: merge simple chains.** If A has exactly one successor B, and B has exactly one predecessor A, merge them into one multi-instruction node:
+- `%more → br` merges, and so does `%positive → br`.
+- `%p → %x` merges into the `gep + load` node.
+- The `%x` node does **not** merge with `%positive`, because `%x` has two successors (`%positive` and pi-block 2).
+- Pi-blocks are never merged with anything.
+
+**Step 8: add the root.** Every node with no incoming edge gets a `[rooted]` edge: the three unconditional `br`s and **pi-block 1**. Its only incoming edges came from inside its own cycle, and `0` and `%n` aren't nodes. Pi-block 2 isn't rooted, because the `%x` node feeds it.
+
+That's exactly `ddg.svg`: root → 3 `br`s + pi-block 1 → {exit test, gep+load} → {positive test, pi-block 2}.
+
+**About the "carried" labels in the Mermaid diagram:** those are my own annotation. LLVM's DDG labels these edges plain `def-use`. It doesn't say they cross iterations. You know they're loop-carried because the φ operand comes in from `%latch`, the back edge's source.
+
 ### Reading it node by node
 - **Root** has a `[rooted]` edge to every node with no incoming edges. It's an artificial entry so the graph has one starting point. It carries no dependence.
 - **The three unconditional `br`s** use no values, so they depend on nothing and only hang off the root.

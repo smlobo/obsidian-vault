@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="640" fill="white"/>
+
+  <text x="40" y="30" font-size="18" font-weight="bold">AArch64 stack frame (AAPCS64, as clang -O2 lays it out)</text>
+
+  <!-- address direction -->
+  <line x1="22" y1="440" x2="22" y2="70" stroke="#444" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="16" y="260" transform="rotate(-90 16 260)" text-anchor="middle" fill="#444">higher addresses  ·  stack grows down</text>
+
+  <!-- caller frame -->
+  <rect x="60" y="60" width="330" height="50" fill="#eeeeee" stroke="#888"/>
+  <text x="225" y="82" text-anchor="middle">Caller's frame</text>
+  <text x="225" y="100" text-anchor="middle" font-size="12" fill="#555">(its own frame record, locals, saved regs)</text>
+
+  <!-- incoming stack args -->
+  <rect x="60" y="110" width="330" height="40" fill="#fff4d6" stroke="#b08a2e"/>
+  <text x="225" y="135" text-anchor="middle">a9: 10th integer arg</text>
+  <rect x="60" y="150" width="330" height="40" fill="#fff4d6" stroke="#b08a2e"/>
+  <text x="225" y="175" text-anchor="middle">a8: 9th integer arg</text>
+  <text x="400" y="135" font-size="12" fill="#555">[entry sp + 8]</text>
+  <text x="400" y="175" font-size="12" fill="#555">[entry sp + 0]</text>
+
+  <!-- entry sp line -->
+  <line x1="50" y1="190" x2="530" y2="190" stroke="#b03030" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="535" y="194" fill="#b03030" font-weight="bold">sp at entry</text>
+  <text x="535" y="210" fill="#b03030" font-size="12">16-byte aligned; lr = return address</text>
+
+  <!-- callee frame -->
+  <rect x="60" y="190" width="330" height="50" fill="#dff0df" stroke="#4a8a4a"/>
+  <text x="225" y="212" text-anchor="middle">Callee-saved regs used by the body</text>
+  <text x="225" y="230" text-anchor="middle" font-size="12" fill="#555">x19–x28, d8–d15 (stored in pairs)</text>
+
+  <rect x="60" y="240" width="330" height="40" fill="#d8e6f8" stroke="#3a6ab0"/>
+  <text x="225" y="265" text-anchor="middle">x30 (lr): return address</text>
+  <rect x="60" y="280" width="330" height="40" fill="#d8e6f8" stroke="#3a6ab0"/>
+  <text x="225" y="305" text-anchor="middle">x29: caller's frame pointer</text>
+  <text x="400" y="265" font-size="12" fill="#555">[x29 + 8]</text>
+  <text x="400" y="305" font-size="12" fill="#555">[x29 + 0]</text>
+
+  <!-- fp pointer -->
+  <line x1="530" y1="320" x2="396" y2="320" stroke="#3a6ab0" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="535" y="318" fill="#3a6ab0" font-weight="bold">x29 (fp)</text>
+  <text x="535" y="334" fill="#3a6ab0" font-size="12">points at the 16-byte frame record</text>
+
+  <!-- frame chain -->
+  <path d="M 60 300 C 34 300, 34 90, 60 90" fill="none" stroke="#3a6ab0" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="320" width="330" height="60" fill="#f3f3f3" stroke="#888"/>
+  <text x="225" y="345" text-anchor="middle">Locals, spill slots, alloca</text>
+  <text x="225" y="363" text-anchor="middle" font-size="12" fill="#555">addressed from sp (or x29 if size varies)</text>
+
+  <rect x="60" y="380" width="330" height="40" fill="#fff4d6" stroke="#b08a2e"/>
+  <text x="225" y="405" text-anchor="middle">Outgoing stack args (calls with &gt; 8 args)</text>
+  <text x="400" y="405" font-size="12" fill="#555">[sp + 0], [sp + 8] …</text>
+
+  <!-- sp line -->
+  <line x1="50" y1="420" x2="530" y2="420" stroke="#b03030" stroke-width="2"/>
+  <text x="535" y="424" fill="#b03030" font-weight="bold">sp in the body</text>
+  <text x="535" y="440" fill="#b03030" font-size="12">16-byte aligned, fixed after the prologue</text>
+
+  <rect x="60" y="420" width="330" height="36" fill="white" stroke="#aaa" stroke-dasharray="5,4"/>
+  <text x="225" y="443" text-anchor="middle" font-size="12" fill="#555">Red zone: none on Linux · 128 B on Apple</text>
+
+  <!-- callee bracket -->
+  <path d="M 54 192 L 48 192 L 48 418 L 54 418" fill="none" stroke="#4a8a4a" stroke-width="2"/>
+
+  <text x="60" y="478" font-size="12" fill="#3a6ab0">dashed arrow: saved x29 links to the caller's frame record (frame-pointer chain for unwinding / profilers)</text>
+  <text x="60" y="494" font-size="12" fill="#4a8a4a">green bracket: the callee's frame, allocated by the prologue</text>
+
+  <!-- example -->
+  <rect x="40" y="510" width="460" height="118" fill="#fafafa" stroke="#ccc"/>
+  <text x="52" y="530" font-weight="bold" font-size="13">long frame(long n) { long buf[4]; … use(buf); }</text>
+  <text x="52" y="550" font-family="Menlo, monospace" xml:space="preserve" font-size="12">sub  sp, sp, #64          // allocate frame</text>
+  <text x="52" y="566" font-family="Menlo, monospace" xml:space="preserve" font-size="12">stp  x29, x30, [sp, #32]  // frame record</text>
+  <text x="52" y="582" font-family="Menlo, monospace" xml:space="preserve" font-size="12">str  x19, [sp, #48]       // callee-saved</text>
+  <text x="52" y="598" font-family="Menlo, monospace" xml:space="preserve" font-size="12">add  x29, sp, #32         // set fp</text>
+  <text x="52" y="614" font-family="Menlo, monospace" xml:space="preserve" font-size="12">mov  x0, sp               // &amp;buf = sp+0..31</text>
+
+  <!-- register panel -->
+  <g transform="translate(810,60)">
+    <rect x="0" y="0" width="370" height="370" fill="#fbfbfb" stroke="#bbb"/>
+    <text x="14" y="26" font-weight="bold" font-size="15">Registers at a call</text>
+    <g font-size="13">
+      <rect x="10" y="40" width="350" height="44" fill="#fff4d6"/>
+      <text x="18" y="58" font-weight="bold">x0–x7</text><text x="100" y="58">integer / pointer args 1–8</text>
+      <text x="100" y="76" font-size="12" fill="#555">return in x0 (x0:x1 for 16 B)</text>
+      <rect x="10" y="88" width="350" height="44" fill="#fff4d6"/>
+      <text x="18" y="106" font-weight="bold">v0–v7</text><text x="100" y="106">FP / SIMD args 1–8 (d, s, h, q)</text>
+      <text x="100" y="124" font-size="12" fill="#555">return in v0 (v0–v3 for HFA)</text>
+      <text x="18" y="154" font-weight="bold">x8</text><text x="100" y="154">address for large struct return</text>
+      <rect x="10" y="164" width="350" height="70" fill="#f0f0f0"/>
+      <text x="18" y="182" font-weight="bold">x9–x15</text><text x="100" y="182">temporaries</text>
+      <text x="18" y="202" font-weight="bold">x16–x17</text><text x="100" y="202">IP0/IP1: linker veneer scratch</text>
+      <text x="18" y="222" font-weight="bold">x18</text><text x="100" y="222">platform reg (reserved on Apple)</text>
+      <text x="270" y="182" font-size="12" fill="#555">caller-saved</text>
+      <rect x="10" y="240" width="350" height="44" fill="#dff0df"/>
+      <text x="18" y="258" font-weight="bold">x19–x28</text><text x="100" y="258">callee-saved</text>
+      <text x="18" y="278" font-weight="bold">v8–v15</text><text x="100" y="278">low 64 bits (d8–d15) callee-saved</text>
+      <rect x="10" y="290" width="350" height="44" fill="#d8e6f8"/>
+      <text x="18" y="308" font-weight="bold">x29, x30</text><text x="100" y="308">frame pointer, link register</text>
+      <text x="18" y="328" font-weight="bold">sp</text><text x="100" y="328">16-byte aligned at every call</text>
+      <text x="18" y="356" font-size="12" fill="#555">v16–v31 and upper halves of v8–v15: caller-saved</text>
+    </g>
+  </g>
+</svg>

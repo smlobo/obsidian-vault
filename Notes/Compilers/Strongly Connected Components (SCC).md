@@ -4,7 +4,7 @@ An SCC is a maximal set of nodes where every node can reach every other. In a ca
 
 Collapsing each SCC to one node gives the **condensation**, which is always a **DAG**. A cyclic call graph becomes a DAG of recursion groups, so you can walk it bottom-up (callees first) or top-down (callers first) and handle recursion only inside each SCC.
 
-Related: [[Compiler Graph Types]], [[Kahn's Algorithm]], [[Dominance Trees and Frontiers]], [[LLVM Analysis Passes]], [[LLVM Optimization Passes]], [[Mock Interview 2 - Graph Algorithms]]
+Related: [[Compiler Graph Types]], [[Tarjan's SCC Algorithm]], [[Kahn's Algorithm]], [[Dominance Trees and Frontiers]], [[LLVM Analysis Passes]], [[LLVM Optimization Passes]], [[Mock Interview 2 - Graph Algorithms]]
 
 ## Tarjan's algorithm: one DFS, O(V + E)
 Each node gets:

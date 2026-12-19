@@ -1,5 +1,7 @@
 # Mapping PyTorch to ATen to Core ATen to StableHLO
 
+Continues the Core ATen lowering in [[Attention Graph]] (section "PyTorch lowering", script `core-aten-lowering.py`). Op glossary: [[StableHLO Functions]].
+
 | PyTorch                                            | ATen                                                   | Core ATen                                                                                        | StableHLO                                                            |
 | -------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | `torch.`                                           | `aten.`                                                | `aten.`                                                                                          | `stablehlo.`                                                         |
